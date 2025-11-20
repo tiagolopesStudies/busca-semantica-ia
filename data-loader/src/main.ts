@@ -5,7 +5,7 @@ import csv from 'csv-parser'
 interface MovieInfo {
   imdb_id: string
   title: string
-  synopsis?: string
+  plot_synopsis: string
   tags: string
 }
 
@@ -31,7 +31,7 @@ const metadatas: Omit<MovieInfo, 'imdb_id'>[] = []
       const document = {
         title: row.title,
         tags: row.tags,
-        synopsis: row.synopsis
+        plot_synopsis: row.plot_synopsis
       }
 
       ids.push(row.imdb_id)
@@ -43,12 +43,13 @@ const metadatas: Omit<MovieInfo, 'imdb_id'>[] = []
       let endIdx = 0
 
       while (startIdx < ids.length) {
-        endIdx = startIdx + 250
+        endIdx = startIdx + 10
         console.log(`Adding documents from ${startIdx} to ${endIdx}`)
 
         await collection.add({
           ids: ids.slice(startIdx, endIdx),
-          documents: documents.slice(startIdx, endIdx)
+          documents: documents.slice(startIdx, endIdx),
+          metadatas: metadatas.slice(startIdx, endIdx)
         })
 
         startIdx = endIdx
