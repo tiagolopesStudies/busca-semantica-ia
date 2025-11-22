@@ -1,12 +1,8 @@
-import { ChromaClient, type Collection } from 'chromadb'
+import type { Collection } from 'chromadb'
 import { useEffect, useState } from 'react'
 import { MovieCard } from './components/movie-card'
-
-interface MovieCollectionItem {
-  title: string
-  tags: string
-  plot_synopsis: string
-}
+import { getMovies, type MovieCollectionItem } from './database/get-movies'
+import { getChromaCollection } from './lib/chroma'
 
 export function App() {
   const [search, setSearch] = useState('')
@@ -17,16 +13,7 @@ export function App() {
   const [isLoading, setIsLoading] = useState(false)
 
   useEffect(() => {
-    async function initializeChroma() {
-      const chromaClient = new ChromaClient()
-      const collection = await chromaClient.getOrCreateCollection({
-        name: 'movies'
-      })
-
-      setChromaCollection(collection)
-    }
-
-    initializeChroma()
+    getChromaCollection('movies').then(setChromaCollection)
   }, [])
 
   async function queryDatabase() {
@@ -35,14 +22,13 @@ export function App() {
     }
 
     setIsLoading(true)
-    const result = await chromaCollection.query({
-      queryTexts: [search]
-    })
 
-    if (result.documents.length > 0) {
-      const items = result.documents[0]
-      setMovies(items.map((item) => JSON.parse(item ?? '')))
-    }
+    const movies = await getMovies({
+      collection: chromaCollection,
+      query: search
+    })
+    setMovies(movies)
+
     setIsLoading(false)
   }
 
@@ -71,7 +57,8 @@ export function App() {
       <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-8">
         {movies.slice(0, 4).map((movie) => (
           <MovieCard
-            key={movie.title}
+            key={movie.id}
+            id={movie.id}
             title={movie.title}
             synopsis={movie.plot_synopsis}
             tags={movie.tags.split(', ')}
